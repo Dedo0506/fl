@@ -1,59 +1,158 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Instrucciones para Clonar y Configurar el Proyecto FL
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Requisitos Previos
+- Docker Desktop instalado y en ejecución
+- Git instalado
+- Composer instalado (opcional, Docker lo manejará)
 
-## About Laravel
+## Paso 1: Clonar el Repositorio
+```bash
+cd ~
+git clone https://github.com/Dedo0506/fl.git
+cd fl
+```
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Paso 2: Copiar el Archivo de Configuración
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Laravel no incluye el archivo `.env` en el repositorio por seguridad. Debes crearlo a partir de la plantilla:
+```bash
+cp .env.example .env
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Paso 3: Instalar Dependencias de PHP
+```bash
+docker run --rm \
+    -u "$(id -u):$(id -g)" \
+    -v "$(pwd):/var/www/html" \
+    -w /var/www/html \
+    laravelsail/php83-composer:latest \
+    composer install --ignore-platform-reqs
+```
 
-## Learning Laravel
+## Paso 4: Configurar el Atajo "Sail"
+```bash
+echo "alias sail='[ -f sail ] && bash sail || bash vendor/bin/sail'" >> ~/.bashrc
+source ~/.bashrc
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Paso 5: Levantar los Contenedores Docker
+```bash
+sail up -d
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+(Espera a que todos los servicios estén corriendo. Verás mensajes en verde cuando estén listos)
 
-## Laravel Sponsors
+## Paso 6: Generar la Clave de Aplicación
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Laravel necesita una clave única de seguridad:
+```bash
+sail artisan key:generate
+```
 
-### Premium Partners
+## Paso 7: Ejecutar las Migraciones de Base de Datos
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Esto creará todas las tablas necesarias en PostgreSQL:
+```bash
+sail artisan migrate
+```
 
-## Contributing
+Si te pregunta si deseas crear la base de datos, responde **"yes"**.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Paso 8: Instalar Dependencias de Node.js
+```bash
+sail npm install
+```
 
-## Code of Conduct
+## Paso 9: Compilar los Assets (CSS/JS)
+```bash
+sail npm run dev
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+(Deja este comando corriendo. Abre una nueva terminal si necesitas ejecutar más comandos)
 
-## Security Vulnerabilities
+## Paso 10: Acceder a la Aplicación
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Abre tu navegador y ve a:
+```
+http://localhost
+```
 
-## License
+## Panel Administrativo (Filament)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Para crear un usuario administrador:
+```bash
+sail artisan make:filament-user
+```
+
+Luego accede al panel en:
+```
+http://localhost/admin
+```
+
+## Configuración de Stripe (Pagos)
+
+Para que funcionen los pagos, necesitas configurar tus claves de Stripe en el archivo `.env`:
+
+1. Abre el archivo `.env` en tu editor de código
+2. Busca estas líneas y agrega tus claves de Stripe:
+```env
+STRIPE_KEY=tu_clave_publica_de_stripe
+STRIPE_SECRET=tu_clave_secreta_de_stripe
+```
+
+Puedes obtener tus claves en: https://dashboard.stripe.com/apikeys
+
+## Comandos Útiles
+
+### Detener los contenedores
+```bash
+sail down
+```
+
+### Ver logs en tiempo real
+```bash
+sail logs -f
+```
+
+### Acceder a la base de datos
+```bash
+sail psql
+```
+
+### Limpiar caché
+```bash
+sail artisan cache:clear
+sail artisan config:clear
+sail artisan route:clear
+```
+
+## Solución de Problemas
+
+### Error: "Port 80 already in use"
+Si ya tienes algo corriendo en el puerto 80, detén ese servicio o modifica el archivo `docker-compose.yml` para usar otro puerto.
+
+### Error de permisos
+Si encuentras problemas de permisos con archivos:
+```bash
+sudo chown -R $USER:$USER .
+```
+
+### Reinstalar dependencias
+Si algo sale mal con las dependencias:
+```bash
+sail composer install
+sail npm install
+```
+
+## Estructura del Proyecto
+
+- `/app` - Código PHP de la aplicación
+- `/database` - Migraciones y seeders
+- `/resources` - Vistas Blade, CSS, JS
+- `/routes` - Definición de rutas
+- `/config` - Archivos de configuración
+- `/storage` - Archivos generados y logs
+
+## Soporte
+
+Si encuentras algún problema, abre un issue en el repositorio de GitHub.
